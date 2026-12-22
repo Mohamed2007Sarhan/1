@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathology Practical – Identification MCQ</title>
+<style>
+:root{--bg:#f6f2f8;--card:#fff;--ink:#2a1f4a;--mut:#6d6486;--line:#d9d0e6;--acc:#c0346f;--ok:#1d7a4b;--okbg:#e4f4ea;--bad:#b3261e;--badbg:#fbe7e5;--sel:#ece4f7}
+@media(prefers-color-scheme:dark){:root{--bg:#171326;--card:#211b36;--ink:#ece6fa;--mut:#a79fc2;--line:#3a3158;--acc:#ee6fa3;--ok:#59d08f;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1a1a;--sel:#322a52}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font:700 1.5rem Georgia,serif;margin:8px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+label{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 16px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,.opt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+select{font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-size:.9rem;margin:6px 0}
+.img{width:100%;max-height:380px;object-fit:contain;background:#000;border-radius:8px;cursor:zoom-in;display:block}
+.img.zoom{max-height:none;cursor:zoom-out}
+.q{font-weight:600;margin:12px 0;direction:ltr;text-align:left}
+.opt{display:flex;gap:10px;width:100%;text-align:left;direction:ltr;margin:7px 0;padding:11px 12px;align-items:flex-start}
+.opt b{min-width:1.4em;color:var(--mut)}
+.opt.sel{background:var(--sel);border-color:var(--acc)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;direction:ltr}
+.dots button{width:34px;padding:4px 0;font-size:.8rem}
+.dots .done{background:var(--sel)}.dots .cur{border-color:var(--acc);border-width:2px}
+.dots .c{background:var(--okbg)}.dots .w{background:var(--badbg)}
+.score{font:700 2.6rem Georgia,serif;margin:4px 0}
+.rev{border-top:1px solid var(--line);padding:10px 0;direction:ltr;text-align:left}
+.rev img{max-width:200px;border-radius:6px;float:right;margin-left:10px}
+.hint{color:var(--mut);font-size:.9rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Pathology Practical – Identification</h1>
+<p class="hint">Questions and answer choices are reshuffled on every refresh.</p>
+
+<section id="home" class="card">
+  <label>Exam type:
+    <select id="mode">
+      <option value="mock">Mock exam: 13 questions (25 marks)</option>
+      <option value="all">All images and questions</option>
+    </select>
+  </label>
+  <label>Section:
+    <select id="grp"></select>
+  </label>
+    <label><input type="checkbox" id="inst" checked> Show the correct answer immediately after each question</label>
+  <button class="main" id="go">Start</button>
+  <p class="hint" id="cnt"></p>
+</section>
+
+<section id="quiz" hidden>
+  <div class="top"><span id="pos"></span><span id="ans"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="card">
+    <img id="pic" class="img" alt="specimen" title="Click to zoom">
+    <div class="q" id="qt"></div>
+    <div id="opts"></div>
+    <div class="nav">
+      <button id="prev">Previous</button>
+      <button id="fin" class="main">Finish and mark</button>
+      <button id="next">Next</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+</section>
+
+<section id="res" hidden>
+  <div class="card"><div class="score" id="sc"></div><div id="sc2"></div>
+    <div class="nav"><button class="main" onclick="location.reload()">New exam (refresh)</button></div></div>
+  <div class="card" id="rev"></div>
+</section>
+</main>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const groups=[...new Set(ITEMS.map(i=>i.g))];
+$('grp').innerHTML='<option value="">All sections</option>'+groups.map(g=>`<option>${g}</option>`).join('');
+const NECRO_EXTRA=['Fat necrosis','Fibrinoid necrosis'];
+function pool(g,exclude){
+  let p=[...new Set(ITEMS.filter(i=>i.g===g).map(i=>i.d))].filter(d=>d!==exclude);
+  if(g==='Necrosis')p=p.concat(NECRO_EXTRA);
+  return p;
+}
+function build(){
+  const g=$('grp').value, extra=false, mode=$('mode').value;
+  const src=ITEMS.filter(i=>!g||i.g===g);
+  let qs=[];
+  src.forEach(i=>{
+    let others=shuf(pool(i.g,i.d));
+    if(others.length<3){const more=shuf([...new Set(ITEMS.map(x=>x.d))].filter(d=>d!==i.d&&!others.includes(d)));others=others.concat(more)}
+    qs.push({img:i.i,q:'What is the diagnosis?',a:i.d,o:shuf([i.d,...others.slice(0,3)])});
+    if(extra&&i.q)qs.push({img:i.i,q:i.q,a:i.a,o:shuf([i.a,...i.w])});
+  });
+  qs=shuf(qs);
+  if(mode==='mock')qs=qs.slice(0,13);
+  qs.forEach(q=>q.pick=null);
+  return qs;
+}
+function count(){
+  const g=$('grp').value,n=ITEMS.filter(i=>!g||i.g===g).length;
+  $('cnt').textContent=`${n} identification images in this section.`;
+}
+$('grp').onchange=count;count();
+let Q=[],cur=0,inst=true;
+$('go').onclick=()=>{Q=build();inst=$('inst').checked;cur=0;$('home').hidden=true;$('quiz').hidden=false;
+  $('dots').innerHTML=Q.map((_,i)=>`<button data-i="${i}">${i+1}</button>`).join('');
+  $('dots').onclick=e=>{if(e.target.dataset.i){cur=+e.target.dataset.i;show()}};show()};
+function show(){
+  const q=Q[cur];
+  $('pic').src='img/'+q.img+'.jpg';$('pic').classList.remove('zoom');
+  $('qt').textContent=(cur+1)+'. '+q.q;
+  $('opts').innerHTML=q.o.map((t,k)=>`<button class="opt" data-k="${k}"><b>${'ABCD'[k]}</b><span></span></button>`).join('');
+  [...$('opts').children].forEach((b,k)=>b.lastChild.textContent=q.o[k]);
+  paint();
+  $('pos').textContent=`Question ${cur+1} of ${Q.length}`;
+  $('prev').disabled=cur===0;$('next').disabled=cur===Q.length-1;
+  scrollTo(0,0);
+}
+function paint(){
+  const q=Q[cur];
+  [...$('opts').children].forEach((b,k)=>{
+    b.className='opt';
+    if(q.pick===k)b.classList.add('sel');
+    if(inst&&q.pick!==null){if(q.o[k]===q.a)b.classList.add('ok');else if(q.pick===k)b.classList.add('bad')}
+  });
+  const d=$('dots').children;
+  [...d].forEach((b,i)=>{const x=Q[i];b.className=(i===cur?'cur ':'')+(x.pick!==null?(inst?(x.o[x.pick]===x.a?'c':'w'):'done'):'')});
+  const n=Q.filter(x=>x.pick!==null).length;
+  $('ans').textContent=`Answered: ${n}/${Q.length}`;$('fill').style.width=(n/Q.length*100)+'%';
+}
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;
+  const q=Q[cur];if(inst&&q.pick!==null)return;q.pick=+b.dataset.k;paint()};
+$('pic').onclick=()=>$('pic').classList.toggle('zoom');
+$('prev').onclick=()=>{cur--;show()};$('next').onclick=()=>{cur++;show()};
+document.addEventListener('keydown',e=>{if($('quiz').hidden)return;
+  const k='abcd1234'.indexOf(e.key.toLowerCase());
+  if(k>=0){const o=$('opts').children[k%4];if(o)o.click()}
+  else if(e.key==='ArrowLeft'&&cur>0)$('prev').click();
+  else if(e.key==='ArrowRight'&&cur<Q.length-1)$('next').click()});
+$('fin').onclick=()=>{
+  const un=Q.filter(q=>q.pick===null).length;
+  if(un&&!confirm(`${un} question(s) unanswered. Finish anyway?`))return;
+  const right=Q.filter(q=>q.o[q.pick]===q.a).length;
+  $('quiz').hidden=true;$('res').hidden=false;
+  const mock=$('mode').value==='mock';
+  $('sc').textContent=mock?`${(right/Q.length*25).toFixed(1)} / 25`:`${right} / ${Q.length}`;
+  $('sc2').textContent=`Correct answers: ${right} of ${Q.length} (${Math.round(right/Q.length*100)}%)`;
+  const wrong=Q.filter(q=>q.o[q.pick]!==q.a);
+  $('rev').innerHTML=wrong.length?`<b>Review of mistakes (${wrong.length})</b>`+wrong.map(q=>`<div class="rev"><img src="img/${q.img}.jpg" alt=""><div><b>${q.q}</b></div><div style="color:var(--ok)">✔ ${q.a}</div><div style="color:var(--bad)">${q.pick===null?'(not answered)':'✘ '+q.o[q.pick]}</div><div style="clear:both"></div></div>`).join(''):'<b>Excellent, all answers are correct!</b>';
+  scrollTo(0,0);
+};
+</script>
+</body>
+</html>
